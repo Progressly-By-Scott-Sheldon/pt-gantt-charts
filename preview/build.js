@@ -55,28 +55,41 @@ const importBlock = (id) => {
   return { title, help, fileLabel: (fileLabel || "Choose File").trim(), buttonLabel };
 };
 const importJobs = importBlock("import-jobs");
+const importMo = importBlock("import-manufacturing-orders");
 const importOps = importBlock("import-operations");
 const jobsRegion = block(/^    region pt-jobs \(/, /^    (region|process) (?!pt-jobs)/);
+const moRegion = block(/^    region pt-manufacturing-orders \(/, /^    (region|process) (?!pt-manufacturing-orders)/);
 const opsRegion = block(/^    region pt-operations \(/, /^    (region|process) (?!pt-operations)/);
 
 /* ---------- sample rows for the Schedule Data mock ---------- */
 const fx = JSON.parse(read("tests/fixtures/activities.json"));
 const acts = fx.acts;
 const fmt = (t) => (t ? t.replace(/^(\d{4})-(\d\d)-(\d\d)T(.*)$/, "$3-$2-$1 $4") : "");
-function jobRows() {
+/* Job > Manufacturing Order > Operation. In the fixture, proj is the job and jobId the manufacturing order. */
+const uniqueBy = (key) => {
   const seen = new Map();
-  acts.forEach((a) => { if (!seen.has(a.jobId)) seen.set(a.jobId, a); });
-  return [...seen.values()].map((a) => ({ a }));
-}
-function sampleJob(h, a, i) {
+  acts.forEach((a) => { if (!seen.has(a[key])) seen.set(a[key], a); });
+  return [...seen.values()];
+};
+function sampleJobRow(h, a, i) { /* Jobs grid: Job ID, Job Name, Notes, Product, Qty, Need Date, Job No */
   const k = h.toLowerCase();
-  if (/\bid\b/.test(k)) return a.jobId;
-  if (/name/.test(k)) return a.job;
-  if (k === "job" || /project/.test(k)) return a.proj;
+  if (/\bid\b/.test(k)) return a.proj;
+  if (/name/.test(k)) return a.proj;
+  if (/notes/.test(k)) return "";
   if (/product/.test(k)) return a.product;
   if (/qty/.test(k)) return a.qty;
   if (/need/.test(k)) return fmt(a.need);
-  return String(7000 + i * 37);
+  return String(4515 + i);
+}
+function sampleMoRow(h, a, i) { /* Manufacturing Orders grid */
+  const k = h.toLowerCase();
+  if (/order id/.test(k)) return a.jobId;
+  if (/name/.test(k)) return a.job;
+  if (k === "job") return a.proj;
+  if (/product/.test(k)) return a.product;
+  if (/qty/.test(k)) return a.qty;
+  if (/need/.test(k)) return fmt(a.need);
+  return String(4516 + i * 66); /* Manufacturing Order No */
 }
 function sampleOp(h, a) {
   const k = h.toLowerCase();
@@ -145,12 +158,17 @@ const ganttBody = `<script type="application/json" id="ptg-data">${JSON.stringif
 <script src="${lib}ptg-core.js"></script><script src="${lib}ptg-gantt.js"></script>`;
 W("gantt.html", shell("gantt.html", NAV[1].label, '<div class="note">Local preview: real Gantt code and styles, sample data from tests/fixtures/activities.json.</div><div id="ptg" class="ptg"></div>', ganttHead, ganttBody));
 
-const jr = jobRows();
+const jr = uniqueBy("proj");   /* jobs */
+const mr = uniqueBy("jobId");  /* manufacturing orders */
 const jh = headings(jobsRegion);
+const mh = headings(moRegion);
 const oh = headings(opsRegion);
+/* same order as the page: Jobs, Manufacturing Orders, Operations */
 const dataBody =
   importCard(importJobs) +
-  grid(regionName(jobsRegion), jh, jr.map((r, i) => jh.map((h) => sampleJob(h, r.a, i))), jr.length) +
+  grid(regionName(jobsRegion), jh, jr.map((a, i) => jh.map((h) => sampleJobRow(h, a, i))), jr.length) +
+  importCard(importMo) +
+  grid(regionName(moRegion), mh, mr.map((a, i) => mh.map((h) => sampleMoRow(h, a, i))), mr.length) +
   importCard(importOps) +
   grid(regionName(opsRegion), oh, acts.slice(0, 24).map((a) => oh.map((h) => sampleOp(h, a))), acts.length);
 W("data.html", shell("data.html", NAV[2].label, dataBody, "", "", true));
