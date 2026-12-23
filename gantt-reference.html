@@ -129,7 +129,7 @@ td.lt{color:var(--crit);font-weight:600}
 
 <div class="bar-row">
   <div class="seg" role="group" aria-label="View">
-    <button id="v-project" aria-pressed="true">By project</button>
+    <button id="v-project" aria-pressed="true">By job</button>
     <button id="v-resource" aria-pressed="false">By resource</button>
     <button id="v-table" aria-pressed="false">Table</button>
   </div>
@@ -142,8 +142,8 @@ td.lt{color:var(--crit);font-weight:600}
     <label class="chk"><input type="checkbox" id="compress" checked> Hide idle gaps</label>
     <span id="lvlwrap" style="display:contents"><span class="flab">Show down to</span>
     <div class="seg" role="group" aria-label="Detail level">
-      <button id="l-project">Project</button>
-      <button id="l-job">Job</button>
+      <button id="l-project">Job</button>
+      <button id="l-job">Manufacturing Order</button>
       <button id="l-operation">Operation</button>
     </div></span>
   </span>
@@ -160,7 +160,7 @@ td.lt{color:var(--crit);font-weight:600}
 
 <div class="board" id="board"><div class="inner" id="inner"></div></div>
 <div class="tblwrap" id="tblwrap" hidden></div>
-<p class="note">Bars run from Scheduled Start to Scheduled End, so they include setup and any off-shift or weekend time the activity spans. A red end cap marks an activity the export flags as late against its need date. Projects are not a column in the export: jobs are grouped by product family, with the two Superheater Coil jobs under one project.</p>
+<p class="note">Bars run from Scheduled Start to Scheduled End, so they include setup and any off-shift or weekend time the activity spans. A red end cap marks an activity the export flags as late against its need date. Jobs are not a column in the export: manufacturing orders are grouped by product family, with the two Superheater Coil manufacturing orders under one job.</p>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -179,7 +179,7 @@ const PROJECTS = [...new Set(A.map(a => a.proj))];
 const pc = p => "c"+(PROJECTS.indexOf(p)+1);
 const state = { view:"project", ppd:150, compress:true, level:"operation" };
 const F = { proj:new Set(), job:new Set(), op:new Set() };
-const FL = { proj:["All projects","projects"], job:["All jobs","jobs"], op:["All operations","operations"] };
+const FL = { proj:["All jobs","jobs"], job:["All manufacturing orders","manufacturing orders"], op:["All operations","operations"] };
 const uniq = a => [...new Set(a)];
 const pass = (a,n) => (!F.proj.size || F.proj.has(a.proj)) && (n < 2 || !F.job.size || F.job.has(a.jobId)) && (n < 3 || !F.op.size || F.op.has(a.op));
 const visible = () => A.filter(a => pass(a,3));
@@ -209,7 +209,7 @@ let tips = [], scale;
   const lateJobs = new Set(A.filter(a => a.late).map(a => a.jobId)).size;
   const s = Math.min(...A.map(a => a.s)), e = Math.max(...A.map(a => a.e));
   $("#sub").textContent = DATA.plant+" · scheduled "+fDY(s)+" to "+fDY(e)+" · export of 26 Nov 2026";
-  $("#stats").innerHTML = `<div><b>${PROJECTS.length}</b>projects</div><div><b>${jobs.length}</b>jobs</div><div><b>${ops}</b>operations</div><div><b>${A.length}</b>resource activities</div><div><b>${res.length}</b>resources</div><div class="crit"><b>${lateJobs}</b>jobs late against need date</div>`;
+  $("#stats").innerHTML = `<div><b>${PROJECTS.length}</b>jobs</div><div><b>${jobs.length}</b>manufacturing orders</div><div><b>${ops}</b>operations</div><div><b>${A.length}</b>resource activities</div><div><b>${res.length}</b>resources</div><div class="crit"><b>${lateJobs}</b>manufacturing orders late against need date</div>`;
 })();
 
 function legend(){
@@ -273,7 +273,7 @@ function header(){
 
 function tipOf(o){ tips.push(o); return tips.length-1; }
 function actTip(a, resList){
-  return {t:a.opId+" · "+a.op, late:a.late, rows:[["Project",a.proj],["Job",a.jobId+" · "+a.job],["Product",a.product+" × "+a.qty],["Resource",resList||a.res],["Department",a.dept],["Start",fDT(a.s)],["End",fDT(a.e)],["Span",dur(a.e-a.s)+" (run "+a.run.replace(/^(\d+)\.(\d\d):/,(m,d,h)=>(+d*24+ +h)+":").replace(/:00$/,"")+" h)"],["Need date",fDT(a.need)],["Status",a.status+(a.late?" · late "+dur(a.e-a.need):"")]]};
+  return {t:a.opId+" · "+a.op, late:a.late, rows:[["Job",a.proj],["Manufacturing Order",a.jobId+" · "+a.job],["Product",a.product+" × "+a.qty],["Resource",resList||a.res],["Department",a.dept],["Start",fDT(a.s)],["End",fDT(a.e)],["Span",dur(a.e-a.s)+" (run "+a.run.replace(/^(\d+)\.(\d\d):/,(m,d,h)=>(+d*24+ +h)+":").replace(/:00$/,"")+" h)"],["Need date",fDT(a.need)],["Status",a.status+(a.late?" · late "+dur(a.e-a.need):"")]]};
 }
 const textW = s => s.length*6.3+10;
 
@@ -296,13 +296,13 @@ function projectRows(acts){
     const ps = Math.min(...pa.map(a => a.s)), pe = Math.max(...pa.map(a => a.e)), jobs = [...new Set(pa.map(a => a.jobId))];
     const open = state.level !== "project", x = scale.x(ps), w = scale.x(pe)-x;
     const pl = Math.max(0,...jobs.map(j => { const ja = pa.filter(a => a.jobId===j); return ja.some(a => a.late) ? Math.max(...ja.map(a => a.e)) - Math.max(...ja.map(a => a.need)) : 0; }));
-    const pi = tipOf({t:p, late:pl>0, rows:[["Jobs",jobs.join(", ")],["Start",fDT(ps)],["End",fDT(pe)],["Span",dur(pe-ps)],...(pl>0?[["Late by",dur(pl)]]:[])]});
+    const pi = tipOf({t:p, late:pl>0, rows:[["Manufacturing Orders",jobs.join(", ")],["Start",fDT(ps)],["End",fDT(pe)],["Span",dur(pe-ps)],...(pl>0?[["Late by",dur(pl)]]:[])]});
     out += `<div class="row p"><div class="lc"><span class="sw ${pc(p)}"></span><span class="t">${esc(p)}</span>${pl>0?`<span class="pill">LATE ${dur(pl)}</span>`:""}</div><div class="tc" style="width:${scale.W+PAD}px"><div class="psum" style="left:${x}px;width:${w}px" data-i="${pi}"></div><span class="bl" style="left:${x+w+9}px"><small>${jobs.length} job${jobs.length>1?"s":""} · ${fD(ps)} → ${fD(pe)}</small></span></div></div>`;
     if (!open) continue;
     for (const j of jobs){
       const ja = pa.filter(a => a.jobId === j), a0 = ja[0], js = Math.min(...ja.map(a => a.s)), je = Math.max(...ja.map(a => a.e)), need = Math.max(...ja.map(a => a.need));
       const late = ja.some(a => a.late), jo = state.level === "operation", jx = scale.x(js), jw = scale.x(je)-jx;
-      const ji = tipOf({t:j+" · "+a0.job, late, rows:[["Project",p],["Product",a0.product+" × "+a0.qty],["Start",fDT(js)],["End",fDT(je)],["Span",dur(je-js)],["Need date",fDT(need)],["Status",late?"Late by "+dur(je-need):"On time, "+dur(need-je)+" float"]]});
+      const ji = tipOf({t:j+" · "+a0.job, late, rows:[["Job",p],["Product",a0.product+" × "+a0.qty],["Start",fDT(js)],["End",fDT(je)],["Span",dur(je-js)],["Need date",fDT(need)],["Status",late?"Late by "+dur(je-need):"On time, "+dur(need-je)+" float"]]});
       out += `<div class="row j"><div class="lc"><span class="id">${j}</span><span class="t">${esc(a0.job)}</span>${late?`<span class="pill">LATE ${dur(je-need)}</span>`:""}</div><div class="tc" style="width:${scale.W+PAD}px"><div class="sum ${pc(p)}" style="left:${jx}px;width:${jw}px" data-i="${ji}"></div><span class="bl" style="left:${jx+jw+9}px"><small>${esc(a0.product)} × ${a0.qty} · need ${fD(need)}</small></span></div></div>`;
       if (!jo) continue;
       const ops = [...new Set(ja.map(a => a.opId))];
@@ -331,7 +331,7 @@ function resourceRows(acts){
 
 function table(acts){
   const rows = acts.slice().sort((a,b) => PROJECTS.indexOf(a.proj)-PROJECTS.indexOf(b.proj) || a.jobId.localeCompare(b.jobId) || a.opId.localeCompare(b.opId));
-  $("#tblwrap").innerHTML = `<table><thead><tr><th>Project</th><th>Job</th><th>Operation</th><th>Resource</th><th>Department</th><th>Start</th><th>End</th><th>Span</th><th>Need date</th><th>Status</th></tr></thead><tbody>` +
+  $("#tblwrap").innerHTML = `<table><thead><tr><th>Job</th><th>Manufacturing Order</th><th>Operation</th><th>Resource</th><th>Department</th><th>Start</th><th>End</th><th>Span</th><th>Need date</th><th>Status</th></tr></thead><tbody>` +
     rows.map(a => `<tr><td><span class="sw ${pc(a.proj)}"></span>${esc(a.proj)}</td><td>${a.jobId} · ${esc(a.job)}</td><td>${a.opId} · ${esc(a.op)}</td><td>${esc(a.res)}</td><td>${esc(a.dept)}</td><td>${fDT(a.s)}</td><td>${fDT(a.e)}</td><td>${dur(a.e-a.s)}</td><td>${fDT(a.need)}</td><td class="${a.late?"lt":""}">${a.status}${a.late?" · late "+dur(a.e-a.need):""}</td></tr>`).join("") + `</tbody></table>`;
 }
 
@@ -349,7 +349,7 @@ function render(){
   const hd = header(), W = scale.W + PAD;
   const body = state.view === "project" ? projectRows(acts) : resourceRows(acts);
   $("#inner").style.width = `calc(var(--lw) + ${W}px)`;
-  $("#inner").innerHTML = `<div class="grid" style="width:${W}px;top:${hd.hh}px">${hd.g}</div><div class="hd" style="height:${hd.hh}px"><div class="lc">${state.view === "project" ? "Project / Job / Operation" : "Department / Resource"}</div><div class="tc" style="width:${W}px">${hd.h}</div></div>${body || `<div class="row"><div class="lc">No activities match the filters</div></div>`}`;
+  $("#inner").innerHTML = `<div class="grid" style="width:${W}px;top:${hd.hh}px">${hd.g}</div><div class="hd" style="height:${hd.hh}px"><div class="lc">${state.view === "project" ? "Job / Manufacturing Order / Operation" : "Department / Resource"}</div><div class="tc" style="width:${W}px">${hd.h}</div></div>${body || `<div class="row"><div class="lc">No activities match the filters</div></div>`}`;
 }
 
 const ZOOMS = [8,14,24,40,64,100,150,230,340,520,800,1200];
