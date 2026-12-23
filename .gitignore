@@ -12,3 +12,6 @@ fresh-export/
 backups/
 *.log
 build/
+
+# local preview output (npm run preview)
+preview/out/
