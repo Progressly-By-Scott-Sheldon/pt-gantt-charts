@@ -13,11 +13,11 @@ declare
   type t_col is record (n varchar2(128), t varchar2(60));
   type t_cols is table of t_col;
   l_cols t_cols := t_cols();
+  l_n pls_integer;
   procedure c (p_n varchar2, p_t varchar2) is
   begin
     l_cols.extend; l_cols(l_cols.count).n := p_n; l_cols(l_cols.count).t := p_t;
   end c;
-  l_n pls_integer;
 begin
   c('PUBLISHDATE', 'DATE');
   c('INSTANCEID', 'VARCHAR2(4000 CHAR)');
