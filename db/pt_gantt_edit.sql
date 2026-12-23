@@ -1,5 +1,6 @@
 -- Editing PT_JOBS and PT_JOB_OPERATIONS on page 5 (Schedule Data).
--- Run as WKSP_WKSPDATAPULSE after db/pt_jobs_load.sql and db/pt_job_operations_load.sql.
+-- Run as WKSP_WKSPDATAPULSE after db/pt_jobs_load.sql, db/pt_job_operations_load.sql and
+-- db/pt_manufacturing_orders.sql (the operations trigger reads PT_MANUFACTURING_ORDERS).
 -- Safe to re-run.
 --
 -- Rows added on page 5 get INSTANCEID = 'MANUAL'. db/pt_load.py replaces only the other rows,
@@ -54,6 +55,16 @@ begin
     :new.instanceid  := nvl(:new.instanceid, 'MANUAL');
     :new.publishdate := nvl(:new.publishdate, sysdate);
     :new.scheduled   := nvl(:new.scheduled, 1);
+  end if;
+  -- Page 5 picks the manufacturing order; its job follows (Job > Manufacturing Order > Operation).
+  if :new.jobid is null and :new.manufacturingorderid is not null then
+    begin
+      select m.jobid into :new.jobid
+        from pt_manufacturing_orders m
+       where m.manufacturingorderid = :new.manufacturingorderid;
+    exception
+      when no_data_found then null;
+    end;
   end if;
   if :new.scheduledend < :new.scheduledstart then
     raise_application_error(-20001, 'Scheduled End must be after Scheduled Start.');

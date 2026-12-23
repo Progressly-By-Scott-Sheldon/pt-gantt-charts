@@ -55,7 +55,7 @@ page 5 (
         headerAndFooter {
             headerText:
                 ```html
-                <style>.t-Region:has(.sd-info) .t-Region-body{display:flex;align-items:center;gap:20px;padding:12px 16px}.t-Region:has(.sd-info) .sd-title{order:0;flex:none;min-width:190px;font-size:1.125rem;font-weight:600;white-space:nowrap}.t-Region:has(.sd-info) .t-Region-body>.container{order:1;flex:1 1 auto;min-width:0}.t-Region:has(.sd-info) .row{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;margin:0}.t-Region:has(.sd-info) .row>[class*="col"]{flex:none;width:auto;max-width:none;padding:0}.t-Region:has(.sd-info) .row>[class*="col"]:first-child{flex:1 1 auto;max-width:620px}.t-Region:has(.sd-info) .t-Form-fieldContainer{margin:0;padding:0}.t-Region:has(.sd-info) .t-Form-labelContainer{display:none}.t-Region:has(.sd-info) .t-Form-inputContainer{width:100%;max-width:none;padding:0}.t-Region:has(.sd-info) .t-Button{margin:0;white-space:nowrap}.sd-info{order:2;position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;color:var(--ut-component-text-muted-color,#6b6b6b);font:italic 600 13px/1 Georgia,serif;cursor:help;z-index:20}.sd-info:hover,.sd-info:focus-visible{color:var(--ut-palette-primary,#0572ce);outline:none}.sd-info .sd-pop{display:none;position:absolute;top:calc(100% + 8px);right:-8px;width:min(460px,85vw);padding:10px 12px;border-radius:8px;background:var(--ut-component-background-color,#fff);color:var(--ut-body-text-color,#262626);border:1px solid var(--ut-component-border-color,#ddd);box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:inherit;font-size:13px;font-weight:400;font-style:normal;line-height:1.5;text-align:left;z-index:1000}.sd-info .sd-pop p{margin:0 0 8px}.sd-info .sd-pop p:last-child{margin:0}.sd-info:hover .sd-pop,.sd-info:focus .sd-pop{display:block}</style><span class="sd-title" aria-hidden="true">Import Jobs</span><span class="sd-info" tabindex="0" role="button" aria-label="About jobs">i<span class="sd-pop" role="tooltip"><p>Upload the PlanetTogether Jobs export (.xlsx) to replace PlanetTogether's jobs below. Rows you added by hand are kept. Only the columns the Gantt needs are shown; the rest are stored as they are.</p><p>One row per job. Project groups the jobs on the Schedule Gantt (for example Project 1). Add the job here first, then its operations below. Rows you add are kept when a new PlanetTogether export is loaded; changes to rows that came from PlanetTogether are replaced by the next load.</p></span></span>
+                <style>.t-Region:has(.sd-info) .t-Region-body{display:flex;align-items:center;gap:20px;padding:12px 16px}.t-Region:has(.sd-info) .sd-title{order:0;flex:none;min-width:190px;font-size:1.125rem;font-weight:600;white-space:nowrap}.t-Region:has(.sd-info) .t-Region-body>.container{order:1;flex:1 1 auto;min-width:0}.t-Region:has(.sd-info) .row{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;margin:0}.t-Region:has(.sd-info) .row>[class*="col"]{flex:none;width:auto;max-width:none;padding:0}.t-Region:has(.sd-info) .row>[class*="col"]:first-child{flex:1 1 auto;max-width:620px}.t-Region:has(.sd-info) .t-Form-fieldContainer{margin:0;padding:0}.t-Region:has(.sd-info) .t-Form-labelContainer{display:none}.t-Region:has(.sd-info) .t-Form-inputContainer{width:100%;max-width:none;padding:0}.t-Region:has(.sd-info) .t-Button{margin:0;white-space:nowrap}.sd-info{order:2;position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;color:var(--ut-component-text-muted-color,#6b6b6b);font:italic 600 13px/1 Georgia,serif;cursor:help;z-index:20}.sd-info:hover,.sd-info:focus-visible{color:var(--ut-palette-primary,#0572ce);outline:none}.sd-info .sd-pop{display:none;position:absolute;top:calc(100% + 8px);right:-8px;width:min(460px,85vw);padding:10px 12px;border-radius:8px;background:var(--ut-component-background-color,#fff);color:var(--ut-body-text-color,#262626);border:1px solid var(--ut-component-border-color,#ddd);box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:inherit;font-size:13px;font-weight:400;font-style:normal;line-height:1.5;text-align:left;z-index:1000}.sd-info .sd-pop p{margin:0 0 8px}.sd-info .sd-pop p:last-child{margin:0}.sd-info:hover .sd-pop,.sd-info:focus .sd-pop{display:block}</style><span class="sd-title" aria-hidden="true">Import Jobs</span><span class="sd-info" tabindex="0" role="button" aria-label="About jobs">i<span class="sd-pop" role="tooltip"><p>Upload the PlanetTogether Jobs export (.xlsx) to replace PlanetTogether's jobs below. Rows you added by hand are kept. Only the columns the Gantt needs are shown; the rest are stored as they are.</p><p>One row per job, for example 51019C-12400-0001: it is the top level of the Schedule Gantt. Job No is the number its manufacturing orders refer to. Import the Jobs first, then the Manufacturing Orders, then the Operations. Rows you add are kept when a new PlanetTogether export is loaded; changes to rows that came from PlanetTogether are replaced by the next load.</p></span></span>
                 ```
         }
     )
@@ -146,11 +146,120 @@ page 5 (
         }
     )
 
+    region import-manufacturing-orders (
+        name: Import Manufacturing Orders
+        type: staticContent
+        layout {
+            sequence: 15
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--hideHeader
+                js-addHiddenHeadingRoleDesc
+            ]
+        }
+        headerAndFooter {
+            headerText:
+                ```html
+                <span class="sd-title" aria-hidden="true">Import Manufacturing Orders</span><span class="sd-info" tabindex="0" role="button" aria-label="About manufacturing orders">i<span class="sd-pop" role="tooltip"><p>Upload the PlanetTogether Manufacturing Orders export (.xlsx) to replace PlanetTogether's manufacturing orders below. Rows you added by hand are kept. Only the columns the Gantt needs are shown; the rest are stored as they are.</p><p>One row per manufacturing order: the middle level of the Schedule Gantt. Job is the job it belongs to (import the Jobs first); Manufacturing Order No is the number its operations refer to. Rows you add are kept when a new PlanetTogether export is loaded; changes to rows that came from PlanetTogether are replaced by the next load.</p></span></span>
+                ```
+        }
+    )
+
+    pageItem P5_MO_FILE (
+        type: fileUpload
+        label {
+            label: Manufacturing Orders export (.xlsx)
+            alignment: left
+        }
+        storage {
+            type: appTempFiles
+            purgeFileAt: endOfRequest
+            maxFileSize: 10000
+        }
+        layout {
+            sequence: 10
+            region: @import-manufacturing-orders
+            slot: regionBody
+            columnSpan: 6
+        }
+        appearance {
+            template: @/hidden
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+            ]
+        }
+    )
+
+    button import-manufacturing-orders (
+        buttonName: IMPORT_MO
+        label: Import Manufacturing Orders
+        layout {
+            sequence: 20
+            region: @import-manufacturing-orders
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-upload
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    process import-manufacturing-orders (
+        name: Import Manufacturing Orders
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                DECLARE
+                    l_blob BLOB;
+                    l_name VARCHAR2(400);
+                    l_msg  VARCHAR2(4000);
+                BEGIN
+                    IF :P5_MO_FILE IS NULL THEN
+                        apex_error.add_error(p_message => 'Choose the PlanetTogether Manufacturing Orders export (.xlsx) first.',
+                                             p_display_location => apex_error.c_inline_in_notification);
+                        RETURN;
+                    END IF;
+                    SELECT blob_content, filename INTO l_blob, l_name
+                      FROM apex_application_temp_files
+                     WHERE name = :P5_MO_FILE;
+                    -- Replaces PlanetTogether's rows in PT_MANUFACTURING_ORDERS, keeps rows added by hand (see db/pt_import.sql).
+                    pt_import.import_xlsx('PT_MANUFACTURING_ORDERS', l_blob, l_name, l_msg);
+                    apex_application.g_print_success_message := apex_escape.html(l_msg);
+                EXCEPTION
+                    WHEN OTHERS THEN
+                        apex_error.add_error(p_message => regexp_replace(sqlerrm, '^ORA-[0-9]+: ', ''),
+                                             p_display_location => apex_error.c_inline_in_notification);
+                END;
+                ```
+        }
+        execution {
+            sequence: 12
+        }
+        serverSideCondition {
+            whenButtonPressed: @import-manufacturing-orders
+        }
+    )
+
     region import-operations (
         name: Import Operations
         type: staticContent
         layout {
-            sequence: 15
+            sequence: 25
             slot: body
         }
         appearance {
@@ -426,13 +535,12 @@ page 5 (
         column NOTES (
             type: textField
             heading {
-                heading: Project
+                heading: Notes
             }
             layout {
                 sequence: 60
             }
             validation {
-                valueRequired: true
                 maxLength: 4000
             }
             source {
@@ -510,6 +618,264 @@ page 5 (
         )
     )
 
+    region pt-manufacturing-orders (
+        name: Manufacturing Orders
+        type: interactiveGrid
+        source {
+            location: localDatabase
+            tableName: PT_MANUFACTURING_ORDERS
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+        pagination {
+            type: scroll
+        }
+        toolbar {
+            controls: [
+                searchField
+                actionsMenu
+                resetButton
+                saveButton
+            ]
+        }
+        heading {
+            fixedTo: region
+            fixedReportHeight: 300
+        }
+
+        savedReport 9100007 (
+            visibility: primary
+            view {
+                default: grid
+            }
+            singleRowView {
+                displayedColumns: true
+            }
+
+            displayColumn (
+                column: @APEX$ROW_ACTION
+                layout {
+                    sequence: 0
+                }
+            )
+
+            displayColumn (
+                column: @EXTERNALID
+                layout {
+                    sequence: 1
+                }
+            )
+
+            displayColumn (
+                column: @NAME
+                layout {
+                    sequence: 2
+                }
+            )
+
+            displayColumn (
+                column: @JOBID
+                layout {
+                    sequence: 3
+                }
+            )
+
+            displayColumn (
+                column: @PRODUCTNAME
+                layout {
+                    sequence: 4
+                }
+            )
+
+            displayColumn (
+                column: @REQUIREDQTY
+                layout {
+                    sequence: 5
+                }
+            )
+
+            displayColumn (
+                column: @NEEDDATE
+                layout {
+                    sequence: 6
+                }
+            )
+
+            displayColumn (
+                column: @MANUFACTURINGORDERID
+                layout {
+                    sequence: 7
+                }
+            )
+
+        )
+
+        column APEX$ROW_ACTION (
+            type: actionsMenu
+            layout {
+                sequence: 20
+            }
+        )
+
+        column APEX$ROW_SELECTOR (
+            type: rowSelector
+            layout {
+                sequence: 10
+            }
+        )
+
+        column ROWID (
+            type: hidden
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: ROWID
+                dataType: rowid
+                primaryKey: true
+            }
+        )
+
+        column EXTERNALID (
+            type: textField
+            heading {
+                heading: Manufacturing Order ID
+            }
+            layout {
+                sequence: 40
+            }
+            validation {
+                valueRequired: true
+                maxLength: 50
+            }
+            source {
+                databaseColumn: EXTERNALID
+                dataType: varchar2
+            }
+        )
+
+        column NAME (
+            type: textField
+            heading {
+                heading: Manufacturing Order Name
+            }
+            layout {
+                sequence: 50
+            }
+            validation {
+                valueRequired: true
+                maxLength: 255
+            }
+            source {
+                databaseColumn: NAME
+                dataType: varchar2
+            }
+        )
+
+        column JOBID (
+            type: popupLov
+            heading {
+                heading: Job
+            }
+            lov {
+                type: sqlQuery
+                sqlQuery: SELECT name d, jobid r FROM pt_jobs ORDER BY name
+            }
+            layout {
+                sequence: 60
+            }
+            validation {
+                valueRequired: true
+            }
+            source {
+                databaseColumn: JOBID
+                dataType: number
+            }
+        )
+
+        column PRODUCTNAME (
+            type: textField
+            heading {
+                heading: Product
+            }
+            layout {
+                sequence: 70
+            }
+            validation {
+                maxLength: 4000
+            }
+            source {
+                databaseColumn: PRODUCTNAME
+                dataType: varchar2
+            }
+        )
+
+        column REQUIREDQTY (
+            type: numberField
+            heading {
+                heading: Qty
+                alignment: end
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            source {
+                databaseColumn: REQUIREDQTY
+                dataType: number
+            }
+        )
+
+        column NEEDDATE (
+            type: datePicker
+            heading {
+                heading: Need Date
+            }
+            settings {
+                showTime: true
+            }
+            layout {
+                sequence: 90
+            }
+            appearance {
+                formatMask: DD-MM-YYYY HH24:MI
+            }
+            source {
+                databaseColumn: NEEDDATE
+                dataType: date
+            }
+        )
+
+        column MANUFACTURINGORDERID (
+            type: displayOnly
+            heading {
+                heading: Manufacturing Order No
+            }
+            layout {
+                sequence: 100
+            }
+            source {
+                databaseColumn: MANUFACTURINGORDERID
+                dataType: number
+                queryOnly: true
+            }
+        )
+    )
+
     region pt-operations (
         name: Operations
         type: interactiveGrid
@@ -518,7 +884,7 @@ page 5 (
             tableName: PT_JOB_OPERATIONS
         }
         layout {
-            sequence: 20
+            sequence: 30
             slot: body
         }
         appearance {
@@ -566,7 +932,7 @@ page 5 (
             )
 
             displayColumn (
-                column: @JOBID
+                column: @MANUFACTURINGORDERID
                 layout {
                     sequence: 1
                 }
@@ -656,14 +1022,14 @@ page 5 (
             }
         )
 
-        column JOBID (
+        column MANUFACTURINGORDERID (
             type: popupLov
             heading {
-                heading: Job
+                heading: Manufacturing Order
             }
             lov {
                 type: sqlQuery
-                sqlQuery: SELECT externalid || ' · ' || name d, jobid r FROM pt_jobs ORDER BY externalid
+                sqlQuery: SELECT externalid || ' · ' || nvl(description, name) d, manufacturingorderid r FROM pt_manufacturing_orders ORDER BY externalid
             }
             layout {
                 sequence: 40
@@ -672,7 +1038,7 @@ page 5 (
                 valueRequired: true
             }
             source {
-                databaseColumn: JOBID
+                databaseColumn: MANUFACTURINGORDERID
                 dataType: number
             }
         )
@@ -842,6 +1208,15 @@ page 5 (
         editableRegion: @pt-jobs
         execution {
             sequence: 10
+        }
+    )
+
+    process save-pt-manufacturing-orders (
+        name: Manufacturing Orders - Save Interactive Grid Data
+        type: interactiveGridAutoRowProcessing
+        editableRegion: @pt-manufacturing-orders
+        execution {
+            sequence: 14
         }
     )
 

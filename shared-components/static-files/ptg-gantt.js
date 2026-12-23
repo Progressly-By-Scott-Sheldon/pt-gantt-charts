@@ -24,7 +24,7 @@
     '<p class="sub" data-r="sub"></p><div class="stats" data-r="stats"></div>' +
     '<div class="bar-row">' +
       '<div class="seg" role="group" aria-label="View">' +
-        '<button type="button" data-v="project" aria-pressed="true">By project</button>' +
+        '<button type="button" data-v="project" aria-pressed="true">By job</button>' +
         '<button type="button" data-v="resource" aria-pressed="false">By resource</button></div>' +
       '<span data-r="ganttctl" style="display:contents">' +
         '<div class="seg" role="group" aria-label="Zoom">' +
@@ -34,19 +34,19 @@
         '<label class="chk"><input type="checkbox" data-r="compress" checked> Hide idle gaps</label>' +
         '<span data-r="lvlwrap" style="display:contents"><span class="flab" id="ptg-lvl">Show down to</span>' +
           '<div class="seg" role="group" aria-labelledby="ptg-lvl">' +
-            '<button type="button" data-l="project">Project</button>' +
-            '<button type="button" data-l="job">Job</button>' +
+            '<button type="button" data-l="project">Job</button>' +
+            '<button type="button" data-l="job">Manufacturing Order</button>' +
             '<button type="button" data-l="operation">Operation</button></div></span>' +
       '</span></div>' +
     '<div class="bar-row" data-r="filters"><span class="flab">Filter</span>' +
-      '<details class="dd" data-f="proj"><summary aria-label="Project filter"></summary><div class="menu" role="group" aria-label="Projects"></div></details>' +
-      '<details class="dd" data-f="job"><summary aria-label="Job filter"></summary><div class="menu" role="group" aria-label="Jobs"></div></details>' +
+      '<details class="dd" data-f="proj"><summary aria-label="Job filter"></summary><div class="menu" role="group" aria-label="Jobs"></div></details>' +
+      '<details class="dd" data-f="job"><summary aria-label="Manufacturing Order filter"></summary><div class="menu" role="group" aria-label="Manufacturing Orders"></div></details>' +
       '<details class="dd" data-f="op"><summary aria-label="Operation filter"></summary><div class="menu" role="group" aria-label="Operations"></div></details>' +
       '<button type="button" class="btn" data-r="clear">Clear filters</button>' +
       '<span class="flab" data-r="count" aria-live="polite"></span>' +
       '<span class="info" tabindex="0" role="button" aria-label="About this chart" aria-describedby="ptg-about">i' +
         '<span class="info-pop" role="tooltip" id="ptg-about">Bars run from Scheduled Start to Scheduled End, so they include setup and any off-shift or weekend time the activity spans. ' +
-      'A red end cap marks an activity PlanetTogether flags as late against its need date. Jobs, projects (Notes) and products come from the PlanetTogether Jobs publish (PT_JOBS); each bar is an operation from the Operations publish (PT_JOB_OPERATIONS), labelled with its Name and External ID. An operation on two resources shows on both. Hover a project to see its jobs. Zoom with the − / + buttons, Ctrl (⌘ on Mac) + mouse wheel, or a trackpad pinch.</span></span>' +
+      'A red end cap marks an activity PlanetTogether flags as late against its need date. Manufacturing orders, jobs (Notes) and products come from the PlanetTogether Jobs publish (PT_JOBS); each bar is an operation from the Operations publish (PT_JOB_OPERATIONS), labelled with its Name and External ID. An operation on two resources shows on both. Hover a job to see its manufacturing orders. Zoom with the − / + buttons, Ctrl (⌘ on Mac) + mouse wheel, or a trackpad pinch.</span></span>' +
       '<a class="btn ptg-edit" data-r="edit" href="#">Add or edit data</a></div>' +
     '<div class="legend" data-r="legend"></div>' +
     '<div class="board" data-r="board"><div class="inner" data-r="inner"></div></div>' +
@@ -62,7 +62,7 @@
   var DEPTS = P.uniq(A.slice().sort(function (a, b) { return a.s - b.s; }).map(function (a) { return a.dept; }));
   var state = { view: "project", ppd: 150, compress: true, level: "operation" };
   var F = { proj: new Set(), job: new Set(), op: new Set() };
-  var FL = { proj: ["All projects", "projects"], job: ["All jobs", "jobs"], op: ["All operations", "operations"] };
+  var FL = { proj: ["All jobs", "jobs"], job: ["All manufacturing orders", "manufacturing orders"], op: ["All operations", "operations"] };
   var visible = function () { return A.filter(function (a) { return P.pass(a, F, 3); }); };
   var tips = [], scale;
   var mx = function (arr, k) { return Math.max.apply(null, arr.map(function (a) { return a[k]; })); };
@@ -95,9 +95,9 @@
     var lateJobs = new Set(U.filter(function (a) { return a.late; }).map(function (a) { return a.jobId; })).size;
     $("sub").textContent = (DATA.plant ? DATA.plant + " · " : "") + "scheduled " + P.fDY(mn(A, "s")) + " to " + P.fDY(mx(A, "e")) +
       (DATA.loaded ? " · loaded " + P.fDY(P.parseDate(DATA.loaded)) : "");
-    $("stats").innerHTML = "<div><b>" + PROJECTS.length + "</b>projects</div><div><b>" + jobs.length + "</b>jobs</div><div><b>" + ops +
+    $("stats").innerHTML = "<div><b>" + PROJECTS.length + "</b>jobs</div><div><b>" + jobs.length + "</b>manufacturing orders</div><div><b>" + ops +
       "</b>operations</div><div><b>" + U.length + "</b>resource activities</div><div><b>" + res.length + "</b>resources</div>" +
-      '<div class="crit"><b>' + lateJobs + "</b>jobs late against need date</div>";
+      '<div class="crit"><b>' + lateJobs + "</b>manufacturing orders late against need date</div>";
   })();
 
   function legend() {
@@ -145,7 +145,7 @@
   function tipOf(o) { tips.push(o); return tips.length - 1; }
   function actTip(a, resList) {
     return { t: a.opId + " · " + a.op, late: a.late, rows: [
-      ["Project", a.proj], ["Job", a.jobId + " · " + a.job], ["Name", a.op], ["External ID", a.opId], ["Product", a.product],
+      ["Job", a.proj], ["Manufacturing Order", a.jobId + " · " + a.job], ["Name", a.op], ["External ID", a.opId], ["Product", a.product],
       ["Resource", resList || a.res], ["Department", a.dept], ["Start", fDT(a.s)], ["End", fDT(a.e)],
       ["Span", dur(a.e - a.s) + " (run " + P.hm(a.runMin) + " h)"], ["Need date", fDT(a.need)],
       ["Status", a.status + (a.late && a.need != null ? " · late " + dur(a.e - a.need) : a.late ? " · late" : "")]] };
@@ -179,14 +179,14 @@
       out += '<div class="row p"><div class="lc"><span class="sw ' + pc(p) + '"></span><span class="t ptg-proj" data-i="' + pi + '" tabindex="0">' + esc(p) + "</span>" +
         (pl > 0 ? '<span class="pill">LATE ' + dur(pl) + "</span>" : "") + '</div><div class="tc" style="width:' + TW + 'px">' +
         '<div class="psum" style="left:' + x + "px;width:" + w + 'px" data-i="' + pi + '" tabindex="0" aria-label="' + esc(p) + '"></div>' +
-        '<span class="bl" style="left:' + (x + w + 9) + 'px"><small>' + jobs.length + " job" + (jobs.length > 1 ? "s" : "") + " · " + fD(ps) + " → " + fD(pe) + "</small></span></div></div>";
+        '<span class="bl" style="left:' + (x + w + 9) + 'px"><small>' + jobs.length + " manufacturing order" + (jobs.length > 1 ? "s" : "") + " · " + fD(ps) + " → " + fD(pe) + "</small></span></div></div>";
       if (state.level === "project") return;
       jobs.forEach(function (j) {
         var ja = pa.filter(function (a) { return a.jobId === j; }), a0 = ja[0], js = mn(ja, "s"), je = mx(ja, "e");
         var needs = ja.map(function (a) { return a.need; }).filter(function (n) { return n != null; });
         var need = needs.length ? Math.max.apply(null, needs) : null;
         var lateBy = P.jobLateness(ja), late = ja.some(function (a) { return a.late; }), jx = scale.x(js), jw = scale.x(je) - jx;
-        var ji = tipOf({ t: j + " · " + a0.job, late: late, rows: [["Project", p], ["Product", a0.product], ["Start", fDT(js)], ["End", fDT(je)],
+        var ji = tipOf({ t: j + " · " + a0.job, late: late, rows: [["Job", p], ["Product", a0.product], ["Start", fDT(js)], ["End", fDT(je)],
           ["Span", dur(je - js)], ["Need date", fDT(need)], ["Status", late ? "Late by " + dur(lateBy) : need != null ? "On time, " + dur(Math.max(0, need - je)) + " float" : "On time"]] });
         out += '<div class="row j"><div class="lc"><span class="id">' + esc(j) + '</span><span class="t">' + esc(a0.job) + "</span>" +
           (lateBy > 0 ? '<span class="pill">LATE ' + dur(lateBy) + "</span>" : "") + '</div><div class="tc" style="width:' + TW + 'px">' +
@@ -231,7 +231,7 @@
     var body = state.view === "project" ? projectRows(acts) : resourceRows(acts);
     $("inner").style.width = "calc(var(--lw) + " + W + "px)";
     $("inner").innerHTML = '<div class="grid" style="width:' + W + "px;top:" + hd.hh + 'px">' + hd.g + '</div><div class="hd" style="height:' + hd.hh + 'px"><div class="lc">' +
-      (state.view === "project" ? "Project / Job / Operation" : "Department / Resource") + '</div><div class="tc" style="width:' + W + 'px">' + hd.h + "</div></div>" +
+      (state.view === "project" ? "Job / Manufacturing Order / Operation" : "Department / Resource") + '</div><div class="tc" style="width:' + W + 'px">' + hd.h + "</div></div>" +
       (body || '<div class="row"><div class="lc">No activities match the filters</div></div>');
   }
 

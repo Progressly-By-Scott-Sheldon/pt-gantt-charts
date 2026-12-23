@@ -1,7 +1,7 @@
 page 2 (
-    name: Project - Jobs Gantt (moved)
+    name: Job - Manufacturing Orders Gantt (moved)
     alias: PROJECT-JOBS-GANTT
-    title: Project - Jobs Gantt
+    title: Job - Manufacturing Orders Gantt
     appearance {
         pageTemplate: @/standard
         templateOptions: #DEFAULT#

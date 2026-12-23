@@ -1,9 +1,12 @@
--- PT_IMPORT: imports a PlanetTogether Jobs or Operations export (.xlsx) uploaded on page 5
--- (Schedule Data) into PT_JOBS or PT_JOB_OPERATIONS. Same rules as db/pt_load.py:
+-- PT_IMPORT: imports a PlanetTogether Jobs, Manufacturing Orders or Operations export (.xlsx)
+-- uploaded on page 5 (Schedule Data) into PT_JOBS, PT_MANUFACTURING_ORDERS or PT_JOB_OPERATIONS.
+-- (Job > Manufacturing Order > Operation.) Same rules as db/pt_load.py:
 --   * every column of the file whose header matches a table column is stored
 --     (header -> upper case, letters and digits only: "External Id" -> EXTERNALID);
 --     other columns are skipped and named in the message
---   * Checked/Unchecked -> 1/0, "1,359" / "0%" -> numbers, "11-26-2026 05:49:36 PM" -> dates
+--   * Checked/Unchecked -> 1/0, "1,359" / "0%" -> numbers
+--   * dates: "23-12-2026 07:50:35" (day-month-year, 24 h), "11-26-2026 05:49:36 PM" (month-day-year,
+--     AM/PM) and "2026-12-23 07:50"; a day-month-year text that is not a valid date is tried as month-day-year
 --   * PlanetTogether's earlier rows are replaced; rows added on page 5 (INSTANCEID = 'MANUAL') are kept
 --   * on any error nothing changes and the error names the column and value
 -- Run as WKSP_WKSPDATAPULSE after db/pt_gantt_edit.sql. Safe to re-run.
@@ -15,7 +18,7 @@ create or replace package pt_import as
   function num (p_value in varchar2, p_col in varchar2) return number;
   function dt  (p_value in varchar2, p_col in varchar2) return date;
 
-  -- p_table: PT_JOBS or PT_JOB_OPERATIONS. Returns a message for the page.
+  -- p_table: PT_JOBS, PT_MANUFACTURING_ORDERS or PT_JOB_OPERATIONS. Returns a message for the page.
   procedure import_xlsx (p_table     in varchar2,
                          p_content   in blob,
                          p_file_name in varchar2,
@@ -47,8 +50,17 @@ create or replace package body pt_import as
     if regexp_like(l_v, '^\d\d-\d\d-\d{4} \d\d?:\d\d(:\d\d)? ?[AP]M$', 'i') then
       return to_date(l_v, case when l_v like '%:%:%' then 'MM-DD-YYYY HH:MI:SS AM' else 'MM-DD-YYYY HH:MI AM' end);
     elsif regexp_like(l_v, '^\d\d-\d\d-\d{4}( \d\d:\d\d(:\d\d)?)?$') then
-      return to_date(l_v, case when l_v like '%:%:%' then 'MM-DD-YYYY HH24:MI:SS'
-                               when l_v like '%:%' then 'MM-DD-YYYY HH24:MI' else 'MM-DD-YYYY' end);
+      declare
+        l_t varchar2(20) := case when l_v like '%:%:%' then ' HH24:MI:SS' when l_v like '%:%' then ' HH24:MI' end;
+      begin
+        -- the 2026 exports are day-month-year ("23-12-2026 07:50:35"); older ones month-day-year
+        begin
+          return to_date(l_v, 'DD-MM-YYYY' || l_t);
+        exception
+          when others then
+            return to_date(l_v, 'MM-DD-YYYY' || l_t);
+        end;
+      end;
     elsif regexp_like(l_v, '^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d)?)?') then
       return to_date(substr(replace(l_v, 'T', ' '), 1, 19),
                      case when length(l_v) >= 19 then 'YYYY-MM-DD HH24:MI:SS'
@@ -80,6 +92,7 @@ create or replace package body pt_import as
     l_has_inst boolean := false;
     l_rows     pls_integer;
     l_orphans  pls_integer := 0;
+    l_orphan_msg varchar2(400);
     l_seen     apex_t_varchar2 := apex_t_varchar2();
 
     function norm (p in varchar2) return varchar2 is
@@ -95,9 +108,12 @@ create or replace package body pt_import as
     if l_table = 'PT_JOBS' then
       l_label := 'job';
       l_required := apex_t_varchar2('JOBID', 'EXTERNALID', 'NAME', 'NOTES');
+    elsif l_table = 'PT_MANUFACTURING_ORDERS' then
+      l_label := 'manufacturing order';
+      l_required := apex_t_varchar2('JOBID', 'MANUFACTURINGORDERID', 'NAME', 'EXTERNALID');
     elsif l_table = 'PT_JOB_OPERATIONS' then
       l_label := 'operation';
-      l_required := apex_t_varchar2('JOBID', 'OPERATIONID', 'NAME', 'EXTERNALID', 'SCHEDULEDSTART', 'SCHEDULEDEND');
+      l_required := apex_t_varchar2('JOBID', 'MANUFACTURINGORDERID', 'OPERATIONID', 'NAME', 'EXTERNALID', 'SCHEDULEDSTART', 'SCHEDULEDEND');
     else
       raise_application_error(-20001, 'Unknown table ' || p_table || '.');
     end if;
@@ -145,14 +161,19 @@ create or replace package body pt_import as
                        when l_type = 'DATE' or l_type like 'TIMESTAMP%' then 'pt_import.dt(' || colref(i) || ', ''' || l_name || ''')'
                        else 'substr(' || colref(i) || ', 1, ' || greatest(l_len, 1) || ')' end;
         if l_name = 'INSTANCEID' then l_has_inst := true; end if;
-        if l_name = 'JOBID' then l_keycol := colref(i); end if;
+        -- the column that must be filled for a row to count
+        if l_name = case l_table when 'PT_MANUFACTURING_ORDERS' then 'MANUFACTURINGORDERID' else 'JOBID' end then
+          l_keycol := colref(i);
+        end if;
       exception
         when no_data_found then
           l_skipped := l_skipped || case when l_skipped is not null then ', ' end || l_heads(i);
       end;
     end loop;
 
-    -- The Operations export also has Job Id, Name and External Id: tell the two files apart.
+    -- The three exports share Job Id, Name and External Id: tell them apart.
+    --   Operations: has OperationId. Manufacturing Orders: has ManufacturingOrderId but no OperationId.
+    --   Jobs: has neither.
     declare
       l_all apex_t_varchar2 := apex_t_varchar2();
     begin
@@ -162,11 +183,20 @@ create or replace package body pt_import as
           l_all.extend; l_all(l_all.count) := norm(l_heads(i));
         end if;
       end loop;
-      if l_table = 'PT_JOBS' and 'OPERATIONID' member of l_all then
-        raise_application_error(-20008, 'This is the Operations export: import it in the Operations grid. Nothing was imported.');
-      elsif l_table = 'PT_JOB_OPERATIONS' and not 'OPERATIONID' member of l_all and 'NOTES' member of l_all then
-        raise_application_error(-20008, 'This is the Jobs export: import it in the Jobs grid. Nothing was imported.');
-      end if;
+      declare
+        l_is_op  boolean := 'OPERATIONID' member of l_all;
+        l_is_mo  boolean := 'MANUFACTURINGORDERID' member of l_all and not l_is_op;
+        l_is_job boolean := not l_is_op and not l_is_mo;
+        l_what   varchar2(100) := case when l_is_op then 'the Operations export: import it in the Operations grid'
+                                       when l_is_mo then 'the Manufacturing Orders export: import it in the Manufacturing Orders grid'
+                                       else 'the Jobs export: import it in the Jobs grid' end;
+      begin
+        if (l_table = 'PT_JOBS' and not l_is_job)
+           or (l_table = 'PT_MANUFACTURING_ORDERS' and not l_is_mo)
+           or (l_table = 'PT_JOB_OPERATIONS' and not l_is_op) then
+          raise_application_error(-20008, 'This is ' || l_what || '. Nothing was imported.');
+        end if;
+      end;
     end;
 
     for i in 1 .. l_required.count loop
@@ -212,16 +242,24 @@ create or replace package body pt_import as
       raise_application_error(-20007, 'The file has no ' || l_label || ' rows. Nothing was imported.');
     end if;
 
+    -- Rows whose parent is missing: operations without their manufacturing order do not show on the
+    -- Gantt; manufacturing orders without their job show under "Job <id>".
     if l_table = 'PT_JOB_OPERATIONS' then
       select count(*) into l_orphans
         from pt_job_operations o
-       where not exists (select 1 from pt_jobs j where j.jobid = o.jobid);
+       where not exists (select 1 from pt_manufacturing_orders m where m.manufacturingorderid = o.manufacturingorderid);
+      l_orphan_msg := ' operation(s) belong to manufacturing orders that are not in Manufacturing Orders and do not show on the Gantt: import the Manufacturing Orders file too.';
+    elsif l_table = 'PT_MANUFACTURING_ORDERS' then
+      select count(*) into l_orphans
+        from pt_manufacturing_orders m
+       where not exists (select 1 from pt_jobs j where j.jobid = m.jobid);
+      l_orphan_msg := ' manufacturing order(s) belong to a job that is not in Jobs: import the Jobs file too.';
     end if;
 
     p_message := 'Imported ' || l_rows || ' ' || l_label || case when l_rows <> 1 then 's' end ||
                  ' from ' || p_file_name || '.' ||
                  case when l_skipped is not null then ' Skipped column(s) not in ' || l_table || ': ' || l_skipped || '.' end ||
-                 case when l_orphans > 0 then ' ' || l_orphans || ' operation(s) belong to jobs that are not in Jobs and do not show on the Gantt: import the Jobs file too.' end;
+                 case when l_orphans > 0 then ' ' || l_orphans || l_orphan_msg end;
   end import_xlsx;
 
 end pt_import;
